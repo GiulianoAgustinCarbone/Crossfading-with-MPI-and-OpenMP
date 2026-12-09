@@ -1,0 +1,35 @@
+# depslib dependency file v1.0
+1749780462 source:c:\users\carbo\onedrive\escritorio\sistemas distribuidos y paralelos\proyecto final\proyecto final openmp\main.c
+	<stdio.h>
+	<stdlib.h>
+	"stb_image.h"
+	"stb_image_write.h"
+	<time.h>
+	<omp.h>
+
+1748261287 c:\users\carbo\onedrive\escritorio\sistemas distribuidos y paralelos\proyecto final\proyecto final openmp\stb_image.h
+	"stb_image.h"
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+
+1748261287 c:\users\carbo\onedrive\escritorio\sistemas distribuidos y paralelos\proyecto final\proyecto final openmp\stb_image_write.h
+	<stdlib.h>
+	<stdio.h>
+	<stdarg.h>
+	<stdlib.h>
+	<string.h>
+	<math.h>
+	<assert.h>
+
