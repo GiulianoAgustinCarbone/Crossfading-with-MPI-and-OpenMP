@@ -7,16 +7,16 @@
 //Biblioteca para crear una imagen:
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
-//Biblioteca para medir el tiempo de ejecuci�n del algoritmo
+//Biblioteca para medir el tiempo de ejecuci�n del algoritmo
 #include <time.h>
 //Biblioteca de MPI
 #include<mpi.h>
 
 
 int main(int argc, char* argv[]){
-    int fotogramasXSegundo = 25; //Cantidad de fotogramas del video
-    int segundosVideo = 4; //Segundos que tendra el video
-    int fotogramasTotales = fotogramasXSegundo * segundosVideo; //Cantidad de fotogramas totales a generar
+    int fotogramasXSegundo; //Cantidad de fotogramas del video
+    int segundosVideo; //Segundos que tendra el video
+    int fotogramasTotales; //Cantidad de fotogramas totales a generar
     int fotogramaIncial = 0; //Variable para indicar a cada proceso desde que fotograma empieza a crear
     int canales = 3;  //Indica la cantidad de colores que tendra la imagen. 3 canales es RGB
     char nombAux[260]; //Variable auxiliar donde se crea el nombre de los fotogramas
@@ -40,11 +40,39 @@ int main(int argc, char* argv[]){
 
 
     if(id == 0){ //El proceso 0 se encarga de pedir el nombre de la imagen a hacer Cross-Fading
+        //Pedido del nombre de la imagen
         printf("\n\tBienvenido al programa generador de Cross-Fading de imagenes\n\n");
-        printf("\nIngrese el nombre de la imagen (el nombre sin la extension): ");
-        fflush(stdout);
+        printf("Ingrese el nombre de la imagen (el nombre sin la extension): ");
         scanf("%s", nombArchivoConColor);
-        strcat(nombArchivoConColor, ".jpg");
+        strcat(nombArchivoConColor, ".jpg"); //Asumo que trabaja con una imagen .jpg
+        FILE *archivo = fopen(nombArchivoConColor, "r");
+        if (archivo == NULL){
+            printf("Error, el archivo no existe.");
+            fclose(archivo);
+            return -1;
+        }
+        //Pedido de la cantidad de segundos de la transición
+        printf("\nIngrese la cantidad de segundos de la transicion [Se recomienda entre 1-5]: ");
+        while(!scanf("%d", &segundosVideo) || segundosVideo < 1 || segundosVideo > 5 ){
+            printf("Valor Invalido. Intenlo nuevamente.\n");
+            printf("Ingrese la cantidad de segundos de la transicion [Se recomienda entre 1-5]: ");
+            
+        }
+
+        //Pedido de la cantidad de segundos de la transición
+        printf("\nIngrese la cantidad de fotogramas por segundo [Valor entre 1-60, se recomienda 25 o 30]: ");
+        while(!scanf("%d", &fotogramasXSegundo) || fotogramasXSegundo < 1 || fotogramasXSegundo > 60 ){
+            if(fotogramasXSegundo > 60){
+                printf("El programa esta configurado para un limite de 60 segundos. Probar con un valor menor.");
+            }
+            else{
+                printf("Valor Invalido. Intenlo nuevamente.");
+            }
+            printf("\nIngrese la cantidad de fotogramas por segundo [Valor entre 1-60, se recomienda 25 o 30]: ");
+            
+        }
+        fotogramasTotales = fotogramasXSegundo * segundosVideo;
+        printf("\nHay que crear %d fotogramas en total", fotogramasTotales);
         printf("\n\n");
         fflush(stdout);
         inicio = clock(); //Mide el tiempo en el cual empieza a ejecutar
