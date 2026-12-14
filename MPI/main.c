@@ -10,7 +10,7 @@
 //Biblioteca para medir el tiempo de ejecuci�n del algoritmo
 #include <time.h>
 //Biblioteca de MPI
-#include<mpi.h>
+#include <mpi.h>
 
 
 int main(int argc, char* argv[]){
@@ -37,30 +37,37 @@ int main(int argc, char* argv[]){
     MPI_Init(&argc, &argv);
     MPI_Comm_rank(MPI_COMM_WORLD, &id); //Obtiene el id de cada proceso
     MPI_Comm_size(MPI_COMM_WORLD, &numeroPros); //Obtiene la cantidad de procesos creados
+    printf("Proceso %d de %d\n", id, numeroPros);
+    fflush(stdout);
 
 
     if(id == 0){ //El proceso 0 se encarga de pedir el nombre de la imagen a hacer Cross-Fading
         //Pedido del nombre de la imagen
         printf("\n\tBienvenido al programa generador de Cross-Fading de imagenes\n\n");
         printf("Ingrese el nombre de la imagen (el nombre sin la extension): ");
+        fflush(stdout);
         scanf("%s", nombArchivoConColor);
         strcat(nombArchivoConColor, ".jpg"); //Asumo que trabaja con una imagen .jpg
         FILE *archivo = fopen(nombArchivoConColor, "r");
         if (archivo == NULL){
             printf("Error, el archivo no existe.");
+            fflush(stdout);
             fclose(archivo);
             return -1;
         }
+        fclose(archivo);
         //Pedido de la cantidad de segundos de la transición
         printf("\nIngrese la cantidad de segundos de la transicion [Se recomienda entre 1-5]: ");
+        fflush(stdout);
         while(!scanf("%d", &segundosVideo) || segundosVideo < 1 || segundosVideo > 5 ){
             printf("Valor Invalido. Intenlo nuevamente.\n");
             printf("Ingrese la cantidad de segundos de la transicion [Se recomienda entre 1-5]: ");
-            
+            fflush(stdout);
         }
 
         //Pedido de la cantidad de segundos de la transición
         printf("\nIngrese la cantidad de fotogramas por segundo [Valor entre 1-60, se recomienda 25 o 30]: ");
+        fflush(stdout);
         while(!scanf("%d", &fotogramasXSegundo) || fotogramasXSegundo < 1 || fotogramasXSegundo > 60 ){
             if(fotogramasXSegundo > 60){
                 printf("El programa esta configurado para un limite de 60 segundos. Probar con un valor menor.");
@@ -69,16 +76,19 @@ int main(int argc, char* argv[]){
                 printf("Valor Invalido. Intenlo nuevamente.");
             }
             printf("\nIngrese la cantidad de fotogramas por segundo [Valor entre 1-60, se recomienda 25 o 30]: ");
+            fflush(stdout);
             
         }
         fotogramasTotales = fotogramasXSegundo * segundosVideo;
         printf("\nHay que crear %d fotogramas en total", fotogramasTotales);
+        fflush(stdout);
         printf("\n\n");
         fflush(stdout);
         inicio = clock(); //Mide el tiempo en el cual empieza a ejecutar
     }
     MPI_Bcast(nombArchivoConColor,260,MPI_CHAR,0,MPI_COMM_WORLD); //Comparte a todos los procesos el nombre de la imagen
     //Todos los procesos cargan la imagen en memoria
+    MPI_Bcast(&fotogramasTotales, 1, MPI_INT, 0, MPI_COMM_WORLD); //Comparte la cantidad de fotogramas totales entre todos los procesos
     //stbi_load carga los bytes de cada pixel de una imagen en un unico arreglo, en formato [r1,g1,b1,r2,g2,b2,....] O sea, primero el rojo, luego
     //el verde y despues el azul, y luego del azul sigue el rojo del siguiente pixel
     imagen = stbi_load(nombArchivoConColor, &ancho, &alto, NULL, canales);
@@ -87,6 +97,7 @@ int main(int argc, char* argv[]){
         fflush(stdout);
         error = 1; //Marca que hay un error
     }
+
     //Saca el maximo de los errores de cada proceso y lo retorta a todos los procesos (Si alguno tiene el valor 1 ese valor sera retornado)
     MPI_Allreduce(&error, &errorGlobal, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
     if(errorGlobal == 1){ //En caso de que el errorGlobal sea 1, significa que algun proceso tuvo un error
@@ -136,6 +147,7 @@ int main(int argc, char* argv[]){
     ///El paralelismo se aplica paralelizando la creacion de fotogramas, repartiendolos entre los distintos procesos
     //Como la cantidad de fotogramas para cada proceso puede ser desigual, cada proceso calcula cuantos fotogramas se debe encargar
     int cant_fotogramas = fotogramasTotales / numeroPros;
+
     int resto = fotogramasTotales % numeroPros; //Calcula si hay resto, entonces habra procesos que tendran que procesar un fotograma extra
     if(id < resto){ //Esto se usa en el caso especifico que la cantidad de pixeles a repartir entre los procesos no sea simetrica
         cant_fotogramas++;
@@ -156,7 +168,6 @@ int main(int argc, char* argv[]){
     else{ //Sino es el proceso 0, entonces debe esperar que el proceso 0 le diga desde que fotograma empieza
         MPI_Recv(&fotogramaIncial,1,MPI_INT,0,0,MPI_COMM_WORLD,MPI_STATUS_IGNORE);
     }
-
     //Pide memoria para un arreglo donde se hiran construyendo fotogramas
     resultado = malloc(ancho*alto*canales);
     if (resultado == NULL) { //Sino pudo cargar o no encontro la imagen:
@@ -171,8 +182,6 @@ int main(int argc, char* argv[]){
         stbi_image_free(imagen); //Libera memoria
         MPI_Abort(MPI_COMM_WORLD, 1); //Aborta la ejecucion de todos los procesos
     }
-
-
 
 
     for(fotograma = fotogramaIncial; fotograma<cant_fotogramas+fotogramaIncial; fotograma++){ //Por cada fotograma a generar
@@ -198,7 +207,7 @@ int main(int argc, char* argv[]){
         fflush(stdout);
 
     }
-
+    
     free(resultado); //Libera el arreglo para los fotogramas
     free(imagenGris); //Libera la memoria de la imagen a escala de grises
     stbi_image_free(imagen); //Libera la memoria de la imagen original

@@ -35,6 +35,7 @@ int main(){
         fclose(archivo);
         return -1;
     }
+    fclose(archivo);
     //Pedido de la cantidad de segundos de la transición
     printf("\nIngrese la cantidad de segundos de la transicion [Se recomienda entre 1-5]: ");
     while(!scanf("%d", &segundosVideo) || segundosVideo < 1 || segundosVideo > 5 ){
