@@ -21,7 +21,7 @@ int main(){
     int canales = 3; //Indica la cantidad de colores que tendra la imagen. 3 canales es RGB
     int numThreads; //Variable que almacena la cantidad de threads que se van a crear
     char nombArchivoConColor[260]; //Nombre de la imagen a hacer cross-fading
-    char *nombArchivoSinColor = "imagenGris.png"; //Nombre que tendra la imagen a escala de grises
+    char *nombArchivoSinColor = "grayImage.png"; //Nombre que tendra la imagen a escala de grises
     float opacidad; //Variable que almacena la opacidad de las imagenes
     int numPixel, numPixelSinColor, fotograma, ancho, alto; //Variables auxiliares
     clock_t inicio; //Variable que mide el tiempo actual cuando empieza el programa
@@ -29,47 +29,47 @@ int main(){
     int error = 0; //Variable utilizada para notificar a todos los procesos de un error
 
     //Pedido del nombre de la imagen
-    printf("\n\tBienvenido al programa generador de Cross-Fading de imagenes\n\n");
-    printf("Ingrese el nombre de la imagen (el nombre sin la extension): ");
+    printf("\n\tWelcome to the Image Cross-Fading Generator\n\n");
+    printf("Enter the name of the image (without the extension): ");
     scanf("%s", nombArchivoConColor);
     strcat(nombArchivoConColor, ".jpg");
     FILE *archivo = fopen(nombArchivoConColor, "r");
     if (archivo == NULL){
-        printf("Error, el archivo no existe.");
+        printf("Error, the file does not exist.");
         fclose(archivo);
         return -1;
     }
     fclose(archivo);
     printf("\n\n");
     //Pedido de la cantidad de threads
-    printf("Ingrese la cantidad de threads por proceso: ");
+    printf("Enter the number of threads: ");
     while(!scanf("%d", &numThreads)){
-        printf("\n\nValor Invalido! Ingrese nuevamente la cantidad de threads:");
+        printf("\n\nInvalid value! Re-enter the number of threads: ");
         fflush(stdout);
     }
     
     //Pedido de la cantidad de segundos de la transición
-    printf("\nIngrese la cantidad de segundos de la transicion [Se recomienda entre 1-5]: ");
+    printf("\nEnter the transition duration in seconds [1-5 recommended]: ");
     while(!scanf("%d", &segundosVideo) || segundosVideo < 1 || segundosVideo > 5 ){
-        printf("Valor Invalido. Intenlo nuevamente.\n");
-        printf("Ingrese la cantidad de segundos de la transicion [Se recomienda entre 1-5]: ");
+        printf("Invalid value. Try again.\n");
+        printf("\nEnter the transition duration in seconds [1-5 recommended]: ");;
         
     }
 
     //Pedido de la cantidad de segundos de la transición
-    printf("\nIngrese la cantidad de fotogramas por segundo [Valor entre 1-60, se recomienda 25 o 30]: ");
+    printf("\nEnter the number of frames per second [A value between 1-60; 25 or 30 is recommended]: ");
     while(!scanf("%d", &fotogramasXSegundo) || fotogramasXSegundo < 1 || fotogramasXSegundo > 60 ){
         if(fotogramasXSegundo > 60){
-            printf("El programa esta configurado para un limite de 60 segundos. Probar con un valor menor.");
+            printf("The program is configured with a 60 FPS limit. Try a lower value.");
         }
         else{
-            printf("Valor Invalido. Intenlo nuevamente.");
+            printf("Invalid value. Try again.\n");
         }
-        printf("\nIngrese la cantidad de fotogramas por segundo [Valor entre 1-60, se recomienda 25 o 30]: ");
+        printf("\nEnter the number of frames per second [A value between 1-60; 25 or 30 is recommended]: ");
         
     }
     fotogramasTotales = fotogramasXSegundo * segundosVideo;
-    printf("\nHay que crear %d fotogramas en total", fotogramasTotales);
+    printf("\nA total of %d frames will be created", fotogramasTotales);
     printf("\n\n");
     omp_set_num_threads(numThreads); //Setea la cantidad de threads que tendra la ejecucion
 
@@ -80,14 +80,14 @@ int main(){
     //el verde y despues el azul, y luego del azul sigue el rojo del siguiente pixel
     unsigned char *imagen = stbi_load(nombArchivoConColor, &ancho, &alto, NULL, canales);
     if (!imagen) { //Sino pudo o no encontro la imagen, no realiza nada
-        printf("Error: no se pudo cargar la imagen %s\n", nombArchivoConColor);
+        printf("Error: could not load the image %s\n", nombArchivoConColor);
     }
     else{
         unsigned char *imagenGris;
         //Pide memoria para la imagen a escala de grises
         imagenGris = malloc(ancho*alto);
         if (imagenGris == NULL){
-            printf("Error de memoria\n");
+            printf("Memory error\n");
             stbi_image_free(imagen);
             return 1; //Finaliza el programa
         }
@@ -100,7 +100,7 @@ int main(){
             imagenGris[numPixelSinColor] = (unsigned char)(0.299*imagen[numPixel] + 0.587*imagen[numPixel+1]+ 0.114*imagen[numPixel+2]);
         }
         if (!stbi_write_png(nombArchivoSinColor, ancho, alto, 1, imagenGris, ancho)) { //Convierte el arreglo en una imagen png
-            printf("Error al guardar la imagen\n");
+            printf("Error saving the image\n");
             free(imagenGris); //Libera la memoria de la imagen a escala de grises
             stbi_image_free(imagen); //Libera la memoria de la imagen original
             return -1;
@@ -116,7 +116,7 @@ int main(){
                 #pragma omp critical
                 {
                     int id = omp_get_thread_num();
-                    printf("Error de memoria en el thread %d\n", id);
+                    printf("Memory error in thread %d\n", id);
                     error = 1;
                 }
             }
@@ -135,12 +135,12 @@ int main(){
                     resultado[numPixel+2] = (imagenGris[numPixelSinColor]* opacidad + imagen[numPixel+2] * (1-opacidad));
                 }
                 char nombAux[260];
-                sprintf(nombAux, "fotograma%03d.png", fotograma + 1); //Forma el nombre del archivo del fotograma
+                sprintf(nombAux, "frame%03d.png", fotograma + 1); //Forma el nombre del archivo del fotograma
                 if (!stbi_write_png(nombAux, ancho, alto, 3, resultado, ancho * canales)) { //Crea el fotograma en formato .png
-                    printf("Error al guardar la imagen\n");
+                    printf("Error saving the image\n");
                     error = 1; //Setea el error en 1
                 }else{
-                     printf("Creado fotograma %d\n", fotograma+1);
+                    printf("Frame %d created\n", fotograma+1);
                 }
 
             }
@@ -151,7 +151,7 @@ int main(){
 
     }
     fin = clock(); //Mide el tiempo que tarda en terminar
-    printf("Tiempo de Ejecucion del algoritmo: %.2f segundos\n", (float)(fin-inicio)/ CLOCKS_PER_SEC);
+    printf("Algorithm execution time: %.2f seconds\n", (float)(fin-inicio)/ CLOCKS_PER_SEC);
 
 
 

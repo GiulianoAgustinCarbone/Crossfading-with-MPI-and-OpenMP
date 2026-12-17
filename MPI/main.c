@@ -21,7 +21,7 @@ int main(int argc, char* argv[]){
     int canales = 3;  //Indica la cantidad de colores que tendra la imagen. 3 canales es RGB
     char nombAux[260]; //Variable auxiliar donde se crea el nombre de los fotogramas
     char nombArchivoConColor[260]; //Nombre de la imagen a hacer cross-fading
-    char *nombArchivoSinColor = "imagenGris.png"; //Nombre que tendra la imagen a escala de grises
+    char *nombArchivoSinColor = "grayImage.png"; //Nombre que tendra la imagen a escala de grises
     float opacidad; //Variable que almacena la opacidad de las imagenes
     int error = 0, errorGlobal = 0; //Variable utilizada para notificar a todos los procesos de un error
 
@@ -37,51 +37,47 @@ int main(int argc, char* argv[]){
     MPI_Init(&argc, &argv);
     MPI_Comm_rank(MPI_COMM_WORLD, &id); //Obtiene el id de cada proceso
     MPI_Comm_size(MPI_COMM_WORLD, &numeroPros); //Obtiene la cantidad de procesos creados
-    printf("Proceso %d de %d\n", id, numeroPros);
-    fflush(stdout);
-
 
     if(id == 0){ //El proceso 0 se encarga de pedir el nombre de la imagen a hacer Cross-Fading
         //Pedido del nombre de la imagen
-        printf("\n\tBienvenido al programa generador de Cross-Fading de imagenes\n\n");
-        printf("Ingrese el nombre de la imagen (el nombre sin la extension): ");
+        printf("\n\tWelcome to the Image Cross-Fading Generator\n\n");
+        printf("Enter the name of the image (without the extension): ");
         fflush(stdout);
         scanf("%s", nombArchivoConColor);
         strcat(nombArchivoConColor, ".jpg"); //Asumo que trabaja con una imagen .jpg
         FILE *archivo = fopen(nombArchivoConColor, "r");
         if (archivo == NULL){
-            printf("Error, el archivo no existe.");
+            printf("Error, the file does not exist.");
             fflush(stdout);
             fclose(archivo);
             return -1;
         }
         fclose(archivo);
         //Pedido de la cantidad de segundos de la transición
-        printf("\nIngrese la cantidad de segundos de la transicion [Se recomienda entre 1-5]: ");
+        printf("\nEnter the transition duration in seconds [1-5 recommended]: ");
         fflush(stdout);
         while(!scanf("%d", &segundosVideo) || segundosVideo < 1 || segundosVideo > 5 ){
-            printf("Valor Invalido. Intenlo nuevamente.\n");
-            printf("Ingrese la cantidad de segundos de la transicion [Se recomienda entre 1-5]: ");
+            printf("Invalid value. Try again.\n");
+            printf("\nEnter the transition duration in seconds [1-5 recommended]: ");
             fflush(stdout);
         }
 
         //Pedido de la cantidad de segundos de la transición
-        printf("\nIngrese la cantidad de fotogramas por segundo [Valor entre 1-60, se recomienda 25 o 30]: ");
+        printf("\nEnter the number of frames per second [A value between 1-60; 25 or 30 is recommended]: ");
         fflush(stdout);
         while(!scanf("%d", &fotogramasXSegundo) || fotogramasXSegundo < 1 || fotogramasXSegundo > 60 ){
             if(fotogramasXSegundo > 60){
-                printf("El programa esta configurado para un limite de 60 segundos. Probar con un valor menor.");
+                printf("The program is configured with a 60 FPS limit. Try a lower value.");
             }
             else{
-                printf("Valor Invalido. Intenlo nuevamente.");
+                printf("Invalid value. Try again.\n");
             }
-            printf("\nIngrese la cantidad de fotogramas por segundo [Valor entre 1-60, se recomienda 25 o 30]: ");
+            printf("\nEnter the number of frames per second [A value between 1-60; 25 or 30 is recommended]: ");
             fflush(stdout);
             
         }
         fotogramasTotales = fotogramasXSegundo * segundosVideo;
-        printf("\nHay que crear %d fotogramas en total", fotogramasTotales);
-        fflush(stdout);
+        printf("\nA total of %d frames will be created", fotogramasTotales);
         printf("\n\n");
         fflush(stdout);
         inicio = clock(); //Mide el tiempo en el cual empieza a ejecutar
@@ -93,7 +89,7 @@ int main(int argc, char* argv[]){
     //el verde y despues el azul, y luego del azul sigue el rojo del siguiente pixel
     imagen = stbi_load(nombArchivoConColor, &ancho, &alto, NULL, canales);
     if (!imagen) { //Sino pudo cargar o no encontro la imagen:
-        printf("Error: no se pudo cargar la imagen %s\n", nombArchivoConColor);
+        printf("Error: could not load the image %s\n", nombArchivoConColor);
         fflush(stdout);
         error = 1; //Marca que hay un error
     }
@@ -107,7 +103,7 @@ int main(int argc, char* argv[]){
     //Pide memoria para la imagen a escala de grises
     imagenGris = malloc(ancho*alto);
     if (!imagenGris){
-        printf("Error de memoria\n");
+        printf("Memory error\n");
         fflush(stdout);
         error = 1;
     }
@@ -128,7 +124,7 @@ int main(int argc, char* argv[]){
 
     if(id == 0){ //El proceso 0 se encarga de crear la imagen a escala de grises
         if (!stbi_write_png(nombArchivoSinColor, ancho, alto, 1, imagenGris, ancho)) {
-            printf("Error al guardar la imagen\n");
+            printf("Error saving the image\n");
             fflush(stdout);
             error = 1;
         }
@@ -171,7 +167,7 @@ int main(int argc, char* argv[]){
     //Pide memoria para un arreglo donde se hiran construyendo fotogramas
     resultado = malloc(ancho*alto*canales);
     if (resultado == NULL) { //Sino pudo cargar o no encontro la imagen:
-        printf("Error: no hay memoria disponible en el proceso %d\n", id);
+        printf("Error: no memory available in process %d\n", id);
         fflush(stdout);
         error = 1;
     }
@@ -192,10 +188,10 @@ int main(int argc, char* argv[]){
             resultado[numPixel+1] = (imagenGris[numPixelSinColor]* opacidad + imagen[numPixel+1] * (1-opacidad));
             resultado[numPixel+2] = (imagenGris[numPixelSinColor]* opacidad + imagen[numPixel+2] * (1-opacidad));
         }
-        sprintf(nombAux, "fotograma%03d.png", fotograma + 1); //Forma el nombre del archivo del fotograma
+        sprintf(nombAux, "frame%03d.png", fotograma + 1); //Forma el nombre del archivo del fotograma
         if (!stbi_write_png(nombAux, ancho, alto, 3, resultado, ancho * canales)) { //Crea el fotograma en formato .png
             //En el caso de que no se pueda crear la imagen
-            printf("Error al guardar la imagen\n");
+            printf("Error saving the image\n");
             fflush(stdout);
             free(imagenGris); //Libera la memoria de la imagen a escala de grises
             stbi_image_free(imagen); //Libera la memoria de la imagen original
@@ -203,7 +199,7 @@ int main(int argc, char* argv[]){
             return -1; //En este caso especifico no hago un aborto de todo el sistema, porque al controlar si hubo un error entre los procesos hago que un proceso
             //que este adelantado al resto tenga que esperar a los otros al hacer un MPI_BCAST(error) para que todos puedan ver si hubo un error en cada iteracion
         }
-        printf("Creado fotograma %d\n", fotograma+1);
+        printf("Frame %d created\n", fotograma+1);
         fflush(stdout);
 
     }
@@ -214,7 +210,7 @@ int main(int argc, char* argv[]){
     MPI_Barrier(MPI_COMM_WORLD); //Espera a que finalicen todos los procesos para poder medir el tiempo
     if(id == 0){
         fin = clock(); //Mide el tiempo que tarda en terminar
-        printf("Tiempo de Ejecucion del algoritmo: %.2f segundos\n", (float)(fin-inicio)/ CLOCKS_PER_SEC);
+        printf("Algorithm execution time: %.2f seconds\n", (float)(fin-inicio)/ CLOCKS_PER_SEC);
         fflush(stdout);
     }
     MPI_Finalize();

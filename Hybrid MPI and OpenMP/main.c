@@ -7,7 +7,7 @@
 //Biblioteca para crear una imagen:
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
-//Biblioteca para medir el tiempo de ejecución del algoritmo
+//Biblioteca para medir el tiempo de ejecuciï¿½n del algoritmo
 #include <time.h>
 //Biblioteca de MPI
 #include<mpi.h>
@@ -16,14 +16,14 @@
 
 
 int main(int argc, char* argv[]){
-    int fotogramasXSegundo = 25; //Cantidad de fotogramas del video
-    int segundosVideo = 4; //Segundos que tendra el video
-    int fotogramasTotales = fotogramasXSegundo * segundosVideo; //Cantidad de fotogramas totales a generar
+    int fotogramasXSegundo; //Cantidad de fotogramas del video
+    int segundosVideo; //Segundos que tendra el video
+    int fotogramasTotales; //Cantidad de fotogramas totales a generar
     int fotogramaIncial = 0; //Variable para indicar a cada proceso desde que fotograma empieza a crear
     int canales = 3;  //Indica la cantidad de colores que tendra la imagen. 3 canales es RGB
     int numThreads; //Variable que almacena la cantidad de threads que se van a crear
     char nombArchivoConColor[260]; //Nombre de la imagen a hacer cross-fading
-    char *nombArchivoSinColor = "imagenGris.png"; //Nombre que tendra la imagen a escala de grises
+    char *nombArchivoSinColor = "grayImage.png"; //Nombre que tendra la imagen a escala de grises
     float opacidad; //Variable que almacena la opacidad de las imagenes
     int error = 0, errorGlobal = 0; //Variable utilizada para notificar a todos los procesos de un error
 
@@ -36,25 +36,58 @@ int main(int argc, char* argv[]){
     MPI_Comm_rank(MPI_COMM_WORLD, &id); //Obtiene el id de cada proceso
     MPI_Comm_size(MPI_COMM_WORLD, &numeroPros); //Obtiene la cantidad de procesos creados
 
-
     if(id == 0){ //El proceso 0 se encarga de pedir el nombre de la imagen a hacer Cross-Fading
-        printf("\n\tBienvenido al programa generador de Cross-Fading de imagenes\n\n");
-        printf("\nIngrese el nombre de la imagen (el nombre sin la extension): ");
+        printf("\n\tWelcome to the Image Cross-Fading Generator\n\n");
+        printf("Enter the name of the image (without the extension): ");
         fflush(stdout);
         scanf("%s", nombArchivoConColor);
         strcat(nombArchivoConColor, ".jpg");
+        FILE *archivo = fopen(nombArchivoConColor, "r");
+        if (archivo == NULL){
+            printf("Error, the file does not exist.");
+            fclose(archivo);
+            return -1;
+        }
+        fclose(archivo);
         //Pedido de la cantidad de threads
-        printf("Ingrese la cantidad de threads por proceso: ");
+        printf("Enter the number of threads per process: ");
         fflush(stdout);
         while(!scanf("%d", &numThreads)){
-            printf("\n\nValor Invalido! Ingrese nuevamente la cantidad de threads:");
+            printf("\n\nInvalid value! Re-enter the number of threads: ");
             fflush(stdout);
         }
+        fflush(stdout);
+
+        printf("\nEnter the transition duration in seconds [1-5 recommended]: ");
+        fflush(stdout);
+        while(!scanf("%d", &segundosVideo) || segundosVideo < 1 || segundosVideo > 5 ){
+            printf("Invalid value. Try again.\n");
+            printf("\nEnter the transition duration in seconds [1-5 recommended]: ");
+            fflush(stdout);
+        }
+
+        //Pedido de la cantidad de segundos de la transiciÃ³n
+        printf("\nEnter the number of frames per second [A value between 1-60; 25 or 30 is recommended]: ");
+        fflush(stdout);
+        while(!scanf("%d", &fotogramasXSegundo) || fotogramasXSegundo < 1 || fotogramasXSegundo > 60 ){
+            if(fotogramasXSegundo > 60){
+                printf("The program is configured with a 60 FPS limit. Try a lower value.");
+            }
+            else{
+                printf("Invalid value. Try again.\n");
+            }
+            printf("\nEnter the number of frames per second [A value between 1-60; 25 or 30 is recommended]: ");
+            fflush(stdout);
+            
+        }
+        fotogramasTotales = fotogramasXSegundo * segundosVideo;
+        printf("\nA total of %d frames will be created", fotogramasTotales);
         printf("\n\n");
         fflush(stdout);
         inicio = clock(); //Mide el tiempo en el cual empieza a ejecutar
     }
     MPI_Bcast(nombArchivoConColor,260,MPI_CHAR,0,MPI_COMM_WORLD); //Comparte a todos los procesos el nombre de la imagen
+    MPI_Bcast(&fotogramasTotales, 1, MPI_INT, 0, MPI_COMM_WORLD); //Comparte la cantidad de fotogramas totales entre todos los procesos
     MPI_Bcast(&numThreads,1,MPI_INT,0,MPI_COMM_WORLD); //Comparte a todos los procesos la cantidad de threads
     omp_set_num_threads(numThreads); //Setea la cantidad de threads.
     //Pide memoria para la imagen
@@ -62,7 +95,7 @@ int main(int argc, char* argv[]){
     //stbi_load carga los bytes de cada pixel de una imagen en un unico arreglo, en formato [r1,g1,b1,r2,g2,b2,....] O sea, primero el rojo, luego
     //el verde y despues el azul, y luego del azul sigue el rojo del siguiente pixel
     if (!imagen) { //Sino pudo cargar o no encontro la imagen:
-        printf("Error: no se pudo cargar la imagen %s\n", nombArchivoConColor);
+        printf("Error: could not load the image %s\n", nombArchivoConColor);
         fflush(stdout);
         error = 1;
     }
@@ -76,7 +109,7 @@ int main(int argc, char* argv[]){
     //Pide memoria para la imagen a escala de grises
     imagenGris = malloc(ancho*alto);
     if (imagenGris == NULL){
-        printf("Error de memoria\n");
+        printf("Memory error\n");
         fflush(stdout);
         error = 1;
     }
@@ -97,7 +130,7 @@ int main(int argc, char* argv[]){
 
     if(id == 0){
         if (!stbi_write_png(nombArchivoSinColor, ancho, alto, 1, imagenGris, ancho)) { //Convierte el arreglo en una imagen png
-            printf("Error al guardar la imagen\n");
+            printf("Error saving the image\n");
             fflush(stdout);
             error = 1;
         }
@@ -148,7 +181,7 @@ int main(int argc, char* argv[]){
         unsigned char *resultado = malloc(ancho*alto*canales); //Se crea la memoria en cada iteracion y no fuera del for para evitar un problema de crear la region paralela y que modifiquen la reparticion de fotogramas entre procesos
         if (resultado == NULL) { //Sino pudo cargar o no encontro la imagen:
             int idThread = omp_get_thread_num();
-            printf("Error: no hay memoria disponible en el proceso %d en el hilo %d\n", id, idThread);
+            printf("Error: No memory available in process %d, thread %d\n", id, idThread);
             fflush(stdout);
             error = 1;
         }
@@ -161,13 +194,13 @@ int main(int argc, char* argv[]){
             resultado[numPixel+2] = (imagenGris[numPixelSinColor]* opacidad + imagen[numPixel+2] * (1-opacidad));
         }
         char nombAux[260];
-        sprintf(nombAux, "fotograma%03d.png", fotograma + 1); //Forma el nombre del archivo del fotograma
+        sprintf(nombAux, "frame%03d.png", fotograma + 1); //Forma el nombre del archivo del fotograma
         if (!stbi_write_png(nombAux, ancho, alto, 3, resultado, ancho * canales)) { //Crea el fotograma en formato .png
-            printf("Error al guardar la imagen\n");
+            printf("Error saving the image\n");
             fflush(stdout);
             error = 1; //Setea el error en 1
         }
-        printf("Creado fotograma %d\n", fotograma+1);
+        printf("Frame %d created\n", fotograma+1);
         fflush(stdout);
         free(resultado); //Libera el arreglo para los fotogramas para cada thread
     }
@@ -177,7 +210,7 @@ int main(int argc, char* argv[]){
     MPI_Barrier(MPI_COMM_WORLD);
     if(id == 0){
         fin = clock(); //Mide el tiempo que tarda en terminar
-        printf("Tiempo de Ejecucion del algoritmo: %.2f segundos\n", (float)(fin-inicio)/ CLOCKS_PER_SEC);
+        printf("Algorithm execution time: %.2f seconds\n", (float)(fin-inicio)/ CLOCKS_PER_SEC);
         fflush(stdout);
     }
     MPI_Finalize();
