@@ -1,3 +1,5 @@
+[English](./README.md) | **Español**
+
 # Cross-Fading de Imágenes en Paralelo (C, OpenMP, MPI)
 
 ## Resumen
