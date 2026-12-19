@@ -22,7 +22,7 @@ Todos estos programas se compilan y se ejecutan por consola. No poseen interfaz 
 Este es un ejemplo del resultado que se consiguió con este programa:
 
 <p align="center">
-  <img src="./assets/demo.gif" alt="Ejemplo de Cross-fading" width="450">
+  <img src="./assets/example.gif" alt="Ejemplo de Cross-fading" width="450">
 </p>
 
 Comparativa de los tiempos de creación (en segundos) de la totalidad de los fotogramas para los distintos algoritmos y en distintas configuraciones:
