@@ -21,7 +21,7 @@ Todos estos programas se compilan y se ejecutan por consola. No poseen interfaz 
 
 Este es un ejemplo del resultado que se consiguió con este programa:
 
-![[Diseño_sin_título_V1.gif|264]]
+![Diseño_sin_título_V1.gif](./assets/example.gif)
 
 Comparativa de los tiempos de creación (en segundos) de la totalidad de los fotogramas para los distintos algoritmos y en distintas configuraciones:
 
