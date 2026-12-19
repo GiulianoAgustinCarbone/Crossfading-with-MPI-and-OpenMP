@@ -46,6 +46,7 @@ Comparativa de los tiempos de creación (en segundos) de la totalidad de los fot
 | Híbrido    | 2 Hilos 4 Procesos |       2.50        |        9.03         | 35.22               |
 | Híbrido    | 8 Hilos 1 Proceso  |       2.49        |        9.16         | 35.37               |
 | Híbrido    | 1 Hilo 8 Procesos  |       2.49        |        9.02         | 35.60               |
+
 Las pruebas se hicieron con una transición de 4 segundos y unos 25 fotogramas por segundo, lo que implica generar 100 fotogramas en total y se probaron en un AMD Ryzen 5 7535HS (6 núcleos físicos / 12 hilos), compilado con GCC y bandera -O2.
 
 En estos resultados se puede ver claramente que, para imágenes de 2000x2000 o 5000x5000 pixeles, a medida que se duplicaban la cantidad de procesos y/o hilos el tiempo de procesamiento para generar todos los fotogramas del Cross fading se reducía a la mitad. El tiempo del algoritmo secuencial para una imagen de 5000x5000 pixeles (5 minutos) se llegó a reducir hasta los 35 segundos usando paralelismo.
